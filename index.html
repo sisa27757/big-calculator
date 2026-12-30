@@ -33,7 +33,7 @@ body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",san
 #app{width:100%;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;padding:20px 16px;gap:12px;background:#fff}
 header{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:22px;margin:0;font-weight:800}
-header button{background:#f2f3f5;color:#191919;border:0;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;font-family:inherit}
+header button{background:#f2f3f5;color:#191919;border:0;border-radius:999px;padding:10px 16px;font-size:16px;font-weight:600;font-family:inherit}
 #expr{min-height:28px;text-align:right;font-size:19px;color:#9aa0a6;word-break:break-all}
 #display{text-align:right;font-size:58px;font-weight:700;line-height:1.15;word-break:break-all;min-height:68px}
 #pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1}
@@ -61,7 +61,7 @@ header button{background:#f2f3f5;color:#191919;border:0;border-radius:999px;padd
 </div>
 <div id="toast">복사했어요</div>
 <script>
-var cur="0", prev=null, op=null, fresh=true;
+var cur="0", prev=null, op=null, fresh=true, lastExpr="";
 var display=document.getElementById("display"), expr=document.getElementById("expr");
 var hist=[];
 try{hist=JSON.parse(localStorage.getItem("calc-history")||"[]")}catch(e){hist=[]}
@@ -75,7 +75,7 @@ function fmt(s){
 function show(){
   display.textContent=fmt(cur);
   display.style.fontSize=cur.length>12?"34px":cur.length>8?"44px":"56px";
-  expr.textContent=(prev!==null&&op)?fmt(String(prev))+" "+op:"";
+  expr.textContent=(prev!==null&&op)?fmt(String(prev))+" "+op:lastExpr;
 }
 function calc(a,b,o){
   if(o==="+")return a+b; if(o==="-")return a-b;
@@ -106,7 +106,7 @@ function input(k){
   }else if(k==="."){
     if(fresh)cur="0."; else if(!cur.includes("."))cur+=".";
     fresh=false;
-  }else if(k==="C"){cur="0";prev=null;op=null;fresh=true;}
+  }else if(k==="C"){cur="0";prev=null;op=null;fresh=true;lastExpr="";}
   else if(k==="⌫"){cur=cur.length>1?cur.slice(0,-1):"0"; if(cur==="-")cur="0";}
   else if(k==="+/-"){if(cur!=="0")cur=cur.startsWith("-")?cur.slice(1):"-"+cur;}
   else if(k==="%"){cur=clean(parseFloat(cur)/100);fresh=true;}
@@ -114,7 +114,7 @@ function input(k){
     if(prev!==null&&op){
       var r=calc(prev,parseFloat(cur),op);
       var text=fmt(String(prev))+" "+op+" "+fmt(cur)+" =";
-      cur=clean(r);
+      cur=clean(r);lastExpr=text;
       if(cur!=="오류")saveHist(text,cur);
       prev=null;op=null;fresh=true;
     }
