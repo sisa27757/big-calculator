@@ -16,109 +16,43 @@
     <title>큰글씨 계산기</title>
     <script>
       /* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
-      /*
-        함수: 이름 없는 즉시 실행 함수 (SDK 초기화)
-        하는 일: 원스토어 SDK를 불러와 연결하고, 앱 준비 완료를 SDK에 알릴 통로를 만든다.
-        입력: 없음. 출력: 없음 (window.__onestoreBridge에 통로를 저장한다).
-        주의: SDK를 못 불러와도 계산기는 그대로 동작해야 하므로 실패는 조용히 넘긴다.
-      */
       (function () {
         var resolveReady;
         var bridge = {
           sdk: null,
           initialized: false,
-          /*
-            함수: 이름 없는 함수 (Promise 실행자)
-            하는 일: 앱 준비 완료를 알릴 resolve 함수를 바깥 변수에 꺼내 둔다.
-            입력: r = Promise를 완료시키는 함수. 출력: 없음.
-            주의: 이 함수가 실행된 뒤에야 resolveReady를 쓸 수 있다.
-          */
           gameReady: new Promise(function (r) {
             resolveReady = r;
           }),
-          /*
-            함수: markGameReady
-            하는 일: 앱 화면 준비가 끝났다고 SDK 쪽에 알린다.
-            입력: 없음. 출력: 없음.
-            주의: 본문 맨 끝에서 한 번만 부른다.
-          */
           markGameReady: function () {
             resolveReady();
           },
         };
         window.__onestoreBridge = bridge;
-        /*
-          함수: 이름 없는 함수 (30초 뒤 실행)
-          하는 일: 앱이 준비 완료를 안 알려도 30초 뒤에는 SDK 대기를 풀어 준다.
-          입력: 없음. 출력: 없음.
-          주의: SDK 로딩이 멈춰도 앱이 영원히 기다리지 않게 하는 안전장치다.
-        */
         setTimeout(function () {
           resolveReady();
         }, 30000);
         import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
-          /*
-            함수: 이름 없는 함수 (SDK 불러온 뒤 실행)
-            하는 일: SDK를 만들고 일시정지·재개·종료·뒤로가기 이벤트를 연결한 뒤 초기화한다.
-            입력: mod = 불러온 SDK 모듈. 출력: 초기화 Promise.
-            주의: 이벤트 핸들러는 지금 비어 있어도 지우면 안 된다. SDK가 부를 자리다.
-          */
           .then(function (mod) {
             var sdk = mod.createSDK();
             bridge.sdk = sdk;
-            /*
-              함수: 이름 없는 함수 3개 (pause / resume / exit 핸들러)
-              하는 일: 원스토어 앱이 일시정지·재개·종료를 알릴 때 불리는 자리다. 지금은 아무것도 안 한다.
-              입력: 없음. 출력: 없음.
-              주의: 계산기는 멈출 상태가 없어 비워 둔 것이다.
-            */
             sdk.on("pause", function () {});
             sdk.on("resume", function () {});
             sdk.on("exit", function () {});
             if (sdk.onBackPressed)
-              /*
-                함수: 이름 없는 함수 (뒤로가기 핸들러)
-                하는 일: 뒤로가기를 눌렀을 때 앱이 바로 종료되지 않게 막는다.
-                입력: 없음. 출력: false (종료하지 말라는 뜻).
-                주의: true로 바꾸면 뒤로가기로 앱이 닫힐 수 있다.
-              */
               sdk.onBackPressed(function () {
                 return false;
               });
-            /*
-              함수: 이름 없는 함수 (SDK 초기화 끝난 뒤 실행)
-              하는 일: 초기화 성공이면 로딩 진행률을 올리고, 앱 준비가 끝나면 게임을 시작한다.
-              입력: info = 초기화 결과. 출력: 게임 시작 Promise 또는 없음.
-              주의: info.err가 있으면 SDK 없이 그냥 동작하게 둔다.
-            */
             return sdk.initializeAsync().then(function (info) {
               if (info && info.err) return;
               bridge.initialized = true;
               sdk.setLoadingProgress(50);
-              /*
-                함수: 이름 없는 함수 (앱 준비 완료 뒤 실행)
-                하는 일: 로딩 진행률을 100으로 올리고 SDK에 시작을 알린다.
-                입력: 없음. 출력: 시작 Promise.
-                주의: 시작 실패는 catch로 조용히 넘긴다. 계산기 동작과 무관하다.
-              */
               return bridge.gameReady.then(function () {
                 sdk.setLoadingProgress(100);
-                /*
-                  함수: 이름 없는 함수 (게임 시작 실패 처리)
-                  하는 일: SDK 시작이 실패해도 아무것도 하지 않고 넘어간다.
-                  입력: 오류 객체(안 씀). 출력: 없음.
-                  주의: 여기서 오류를 던지면 콘솔 오류만 늘고 얻는 게 없다.
-                */
                 return sdk.startGameAsync().catch(function () {});
               });
             });
           })
-          /*
-            함수: 이름 없는 함수 (SDK 불러오기 실패 처리)
-            하는 일: SDK를 못 불러와도 계산기가 그대로 동작하게 실패를 넘긴다.
-            입력: 오류 객체(안 씀). 출력: 없음.
-            주의: 네트워크가 없어도 앱이 떠야 하므로 필수다.
-          */
           .catch(function () {});
       })();
     </script>
@@ -285,13 +219,6 @@
       } catch (e) {
         hist = [];
       }
-      /*
-        함수: fmt(s)
-        하는 일: 숫자 문자열에 천 단위 쉼표를 넣어 보기 좋게 만든다. 예: "1234567.5" → "1,234,567.5"
-        입력: s = 숫자 문자열 (음수·소수 가능, "오류"도 가능).
-        출력: 쉼표가 들어간 문자열. "오류"는 그대로 돌려준다.
-        주의: 계산용 값이 아니라 화면 표시용이다. 쉼표가 들어간 값을 다시 계산에 넣으면 안 된다.
-      */
       function fmt(s) {
         if (s === "오류") return s;
         var neg = s.startsWith("-");
@@ -300,12 +227,6 @@
         parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         return (neg ? "-" : "") + parts.join(".");
       }
-      /*
-        함수: show()
-        하는 일: 현재 값(cur)과 계산식(expr)을 화면에 다시 그린다. 숫자가 길면 글자를 줄인다.
-        입력: 없음 (전역 cur, prev, op, lastExpr를 읽는다). 출력: 없음 (화면만 바꾼다).
-        주의: 값을 바꾼 뒤에는 반드시 불러야 화면이 따라온다. input() 맨 끝에서 부른다.
-      */
       function show() {
         display.textContent = fmt(cur);
         display.style.fontSize =
@@ -313,13 +234,6 @@
         expr.textContent =
           prev !== null && op ? fmt(String(prev)) + " " + op : lastExpr;
       }
-      /*
-        함수: calc(a, b, o)
-        하는 일: 두 숫자를 연산자대로 계산한다.
-        입력: a = 앞 숫자, b = 뒤 숫자, o = 연산자 ("+", "-", "×", "÷" 중 하나).
-        출력: 계산 결과 숫자. 0으로 나누면 NaN, 모르는 연산자면 b를 그대로 돌려준다.
-        주의: NaN은 clean()에서 "오류"로 바뀐다. 여기서 오류 문구를 만들지 않는다.
-      */
       function calc(a, b, o) {
         if (o === "+") return a + b;
         if (o === "-") return a - b;
@@ -327,24 +241,10 @@
         if (o === "÷") return b === 0 ? NaN : a / b;
         return b;
       }
-      /*
-        함수: clean(n)
-        하는 일: 계산 결과 숫자를 화면·저장용 문자열로 다듬는다. 소수점 아래 10자리까지 반올림해 부동소수점 찌꺼기를 없앤다.
-        입력: n = 숫자.
-        출력: 다듬은 숫자 문자열. 무한대거나 NaN이면 "오류".
-        주의: cur에 넣을 값은 항상 이 함수를 거쳐야 "오류" 처리가 일관된다.
-      */
       function clean(n) {
         if (!isFinite(n) || isNaN(n)) return "오류";
         return String(Math.round(n * 1e10) / 1e10);
       }
-      /*
-        함수: saveHist(text, result)
-        하는 일: 계산 기록을 맨 앞에 추가하고, 최대 50개까지만 남겨 브라우저에 저장한 뒤 기록 목록을 다시 그린다.
-        입력: text = 계산식 문자열 (예: "1 + 2 ="), result = 결과 문자열.
-        출력: 없음.
-        주의: localStorage 저장이 막힌 환경에서는 조용히 넘어간다. 기록은 이 기기 브라우저에만 남는다.
-      */
       function saveHist(text, result) {
         hist.unshift({ text: text, result: result });
         hist = hist.slice(0, 50);
@@ -353,22 +253,10 @@
         } catch (e) {}
         renderHist();
       }
-      /*
-        함수: renderHist()
-        하는 일: 저장된 계산 기록(hist)을 기록 영역 HTML로 만들어 화면에 넣는다. 기록이 없으면 안내 문구를 넣는다.
-        입력: 없음 (전역 hist를 읽는다). 출력: 없음 (화면만 바꾼다).
-        주의: 결과값은 fmt()로 쉼표를 넣어 보여준다. 기록을 바꿀 때는 saveHist()를 거쳐야 저장까지 된다.
-      */
       function renderHist() {
         var el = document.getElementById("histList");
         el.innerHTML = hist.length
           ? hist
-              /*
-                함수: 이름 없는 함수 (기록 한 줄 만들기)
-                하는 일: 기록 하나를 화면에 넣을 HTML 한 줄로 바꾼다.
-                입력: h = 기록 객체 { text, result }. 출력: HTML 문자열.
-                주의: text와 result는 이 앱이 만든 값이라 그대로 넣는다. 외부 입력을 넣게 되면 이스케이프가 필요하다.
-              */
               .map(function (h) {
                 return (
                   '<div class="row"><span>' +
@@ -381,13 +269,6 @@
               .join("")
           : '<div class="row"><span>아직 기록이 없어요</span></div>';
       }
-      /*
-        함수: input(k)
-        하는 일: 버튼·키보드 입력을 받아 계산기 상태를 바꾼다. 숫자, 소수점, C(초기화), ⌫(지우기), +/-(부호), %(퍼센트), =(계산), 연산자(+, -, ×, ÷)를 모두 여기서 처리한다.
-        입력: k = 누른 키 문자열 (예: "7", ".", "C", "=", "+").
-        출력: 없음 (전역 cur, prev, op, fresh, lastExpr를 바꾸고 show()로 화면을 갱신한다).
-        주의: fresh가 true면 다음 숫자가 현재 값을 새로 시작한다. 연산자를 연달아 누르면 앞 계산을 먼저 끝낸다. "=" 계산이 성공하면 기록에 저장한다.
-      */
       function input(k) {
         if (cur === "오류" && k !== "C") cur = "0";
         if (/[0-9]/.test(k)) {
@@ -463,74 +344,32 @@
         "=",
       ];
       var pad = document.getElementById("pad");
-      /*
-        함수: 이름 없는 함수 (버튼 하나 만들기)
-        하는 일: 키 목록(keys)의 키 하나마다 버튼을 만들어 키패드에 붙이고, 종류별로 색을 입힌다.
-        입력: k = 키 문자열. 출력: 없음.
-        주의: 버튼을 누르면 input(k)가 불린다. 키 순서를 바꾸면 화면 배치도 바뀐다.
-      */
       keys.forEach(function (k) {
         var b = document.createElement("button");
         b.textContent = k;
         if (["C", "⌫", "%"].includes(k)) b.className = "fn";
         else if (["÷", "×", "-", "+"].includes(k)) b.className = "op";
         else if (k === "=") b.className = "eq";
-        /*
-          함수: 이름 없는 함수 (버튼 클릭 처리)
-          하는 일: 누른 버튼의 키를 input()에 넘긴다.
-          입력: 없음 (만들 때의 k를 기억한다). 출력: 없음.
-          주의: k가 버튼마다 따로 잡히므로 forEach 안에서 만들어야 한다.
-        */
         b.addEventListener("click", function () {
           input(k);
         });
         pad.appendChild(b);
       });
-      /*
-        함수: 이름 없는 함수 (기록 버튼 클릭 처리)
-        하는 일: 계산 기록 영역을 보였다 숨겼다 하고, 열 때마다 목록을 새로 그린다.
-        입력: 없음. 출력: 없음.
-        주의: display가 "block"인지로 열림 상태를 판단한다.
-      */
       document.getElementById("histBtn").addEventListener("click", function () {
         var h = document.getElementById("history");
         h.style.display = h.style.display === "block" ? "none" : "block";
         renderHist();
       });
-      /*
-        함수: 이름 없는 함수 (복사 버튼 클릭 처리)
-        하는 일: 현재 값(cur)을 클립보드에 복사하고 "복사했어요" 토스트를 잠깐 보여준다.
-        입력: 없음. 출력: 없음.
-        주의: 클립보드를 못 쓰는 환경에서는 복사 없이 토스트만 뜬다. 쉼표 없는 원본 값을 복사한다.
-      */
       document.getElementById("copyBtn").addEventListener("click", function () {
         var t = cur;
         if (navigator.clipboard)
-          /*
-            함수: 이름 없는 함수 (복사 실패 처리)
-            하는 일: 클립보드 복사가 거부돼도 오류 없이 넘어간다.
-            입력: 오류 객체(안 씀). 출력: 없음.
-            주의: 권한이 없으면 복사가 안 될 수 있다. 앱 동작은 계속돼야 한다.
-          */
           navigator.clipboard.writeText(t).catch(function () {});
         var toast = document.getElementById("toast");
         toast.style.display = "block";
-        /*
-          함수: 이름 없는 함수 (1.2초 뒤 실행)
-          하는 일: 복사 토스트를 다시 숨긴다.
-          입력: 없음. 출력: 없음.
-          주의: 복사 버튼을 연달아 누르면 타이머가 겹쳐 토스트가 일찍 사라질 수 있다.
-        */
         setTimeout(function () {
           toast.style.display = "none";
         }, 1200);
       });
-      /*
-        함수: 이름 없는 함수 (키보드 입력 처리)
-        하는 일: PC 키보드 입력을 계산기 키로 바꿔 input()에 넘긴다. Enter는 "=", Escape는 "C", Backspace는 "⌫", *는 "×", /는 "÷"로 바꾼다.
-        입력: e = 키보드 이벤트. 출력: 없음.
-        주의: 키 목록(keys)에 있는 키만 처리하고 나머지는 무시한다.
-      */
       document.addEventListener("keydown", function (e) {
         var map = {
           Enter: "=",
